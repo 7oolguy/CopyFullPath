@@ -1,6 +1,8 @@
 #!/bin/zsh
 # Builds CopyFullPath.app (host + Finder Sync appex) without an Xcode project.
-# Usage: ./build.sh [install]   -> "install" copies to /Applications and enables the extension.
+# Usage: ./build.sh [install|release]
+#   install: copy to /Applications and enable the extension.
+#   release: zip + .sha256 in build/, ready to attach to a GitHub Release.
 set -euo pipefail
 cd "${0:A:h}"
 IDENTITY="${IDENTITY:--}"   # "-" = ad-hoc (free, local only); override with a codesigning identity name
@@ -32,7 +34,15 @@ if [[ "${1:-}" == install ]]; then
   /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f -R /Applications/CopyFullPath.app
   pluginkit -a /Applications/CopyFullPath.app/Contents/PlugIns/CopyFullPathExt.appex
   sleep 2
-  pluginkit -e use -i local.copyfullpath.app.ext
+  pluginkit -e use -i io.github.7oolguy.copyfullpath.ext
   killall Finder || true
-  pluginkit -m -v -i local.copyfullpath.app.ext
+  pluginkit -m -v -i io.github.7oolguy.copyfullpath.ext
+fi
+
+if [[ "${1:-}" == release ]]; then
+  VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" App/Info.plist)
+  ZIP=CopyFullPath-$VERSION-macos-arm64.zip
+  # ditto keeps the bundle's signature and extended attributes intact (plain zip can break them).
+  (cd build && ditto -c -k --keepParent CopyFullPath.app $ZIP && shasum -a 256 $ZIP > $ZIP.sha256)
+  cat build/$ZIP.sha256; ls -lh build/$ZIP
 fi
