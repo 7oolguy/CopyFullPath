@@ -6,20 +6,27 @@
 set -euo pipefail
 cd "${0:A:h}"
 IDENTITY="${IDENTITY:--}"   # "-" = ad-hoc (free, local only); override with a codesigning identity name
-TARGET=arm64-apple-macos13.0
+ARCHS=(arm64 x86_64)          # universal: Apple Silicon + Intel
+MIN=macos13.0
 APP=build/CopyFullPath.app
 EXT=$APP/Contents/PlugIns/CopyFullPathExt.appex
 
 rm -rf build && mkdir -p $APP/Contents/MacOS $EXT/Contents/MacOS
 
-# Extension: no main(); NSExtensionMain bootstraps it and instantiates the principal class.
-swiftc -O -target $TARGET -swift-version 5 -parse-as-library -application-extension \
-  -module-name CopyFullPathExt -framework FinderSync \
-  -Xlinker -e -Xlinker _NSExtensionMain \
-  Ext/FinderSync.swift -o $EXT/Contents/MacOS/CopyFullPathExt
+# Compile one slice per arch into build/<arch>/, then lipo them into the bundle.
+for arch in $ARCHS; do
+  mkdir -p build/$arch
+  # Extension: no main(); NSExtensionMain bootstraps it and instantiates the principal class.
+  swiftc -O -target $arch-apple-$MIN -swift-version 5 -parse-as-library -application-extension \
+    -module-name CopyFullPathExt -framework FinderSync \
+    -Xlinker -e -Xlinker _NSExtensionMain \
+    -module-cache-path build/$arch/mc Ext/FinderSync.swift -o build/$arch/CopyFullPathExt
+  swiftc -O -target $arch-apple-$MIN -module-name CopyFullPath \
+    -module-cache-path build/$arch/mc App/main.swift -o build/$arch/CopyFullPath
+done
+lipo -create build/${^ARCHS}/CopyFullPathExt -output $EXT/Contents/MacOS/CopyFullPathExt
+lipo -create build/${^ARCHS}/CopyFullPath -output $APP/Contents/MacOS/CopyFullPath
 cp Ext/Info.plist $EXT/Contents/
-
-swiftc -O -target $TARGET -module-name CopyFullPath App/main.swift -o $APP/Contents/MacOS/CopyFullPath
 cp App/Info.plist $APP/Contents/
 
 # Sign inside-out: appex first (with sandbox entitlement), then the host.
@@ -41,7 +48,7 @@ fi
 
 if [[ "${1:-}" == release ]]; then
   VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" App/Info.plist)
-  ZIP=CopyFullPath-$VERSION-macos-arm64.zip
+  ZIP=CopyFullPath-$VERSION-macos-universal.zip
   # ditto keeps the bundle's signature and extended attributes intact (plain zip can break them).
   (cd build && ditto -c -k --keepParent CopyFullPath.app $ZIP && shasum -a 256 $ZIP > $ZIP.sha256)
   cat build/$ZIP.sha256; ls -lh build/$ZIP

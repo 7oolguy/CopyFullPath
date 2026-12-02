@@ -10,12 +10,12 @@ It's a small Finder Sync extension. It runs only when Finder asks for the menu, 
 
 ## Install
 
-1. Download `CopyFullPath-<version>-macos-arm64.zip` from [Releases](https://github.com/7oolguy/CopyFullPath/releases), unzip it, and move **CopyFullPath.app** to **Applications**.
+1. Download `CopyFullPath-<version>-macos-universal.zip` from [Releases](https://github.com/7oolguy/CopyFullPath/releases), unzip it, and move **CopyFullPath.app** to **Applications**.
 2. Open it once. It isn't notarized yet, so macOS blocks the first launch: go to **System Settings → Privacy & Security → Open Anyway**.
 3. The app opens the extensions settings. Under **Added Extensions**, tick **Copy Full Path**. On older macOS, it's under **Privacy & Security → Extensions → Finder**.
 4. If the item doesn't show yet, restart Finder: `killall Finder`.
 
-Requires macOS 13 or later on Apple Silicon.
+Requires macOS 13 or later. One universal build runs natively on Apple Silicon and Intel Macs.
 
 ## Build from source
 
