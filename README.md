@@ -2,6 +2,8 @@
 
 A **Copy Full Path** item right in Finder's main right-click menu, not hidden under Quick Actions or Services.
 
+<img src="docs/menu.png" width="244" alt="Finder's right-click menu with Copy Full Path at the top level, below Quick Actions">
+
 - Right-click one or more files or folders: their full paths go to the clipboard, one per line.
 - Right-click empty space in a Finder window: you get that folder's path.
 - Works on every disk, including external drives and network shares.
